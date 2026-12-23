@@ -16,7 +16,7 @@ jobs:
           host: windows
           target: desktop
           arch: win64_msvc2022_64
-          modules: qtsvg qtserialport
+          modules: qtserialport
           cache: true
       - name: Configure
         run: cmake -S . -B build -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR"
