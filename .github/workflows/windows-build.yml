@@ -1,0 +1,43 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.8.3
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtsvg qtserialport
+          cache: true
+      - name: Configure
+        run: cmake -S . -B build -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR"
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package application
+        shell: pwsh
+        run: |
+          $package = Join-Path $env:GITHUB_WORKSPACE 'package'
+          New-Item -ItemType Directory -Force -Path $package | Out-Null
+          Copy-Item 'build/Release/laser-cam.exe' $package
+          $windeployqt = Join-Path $env:QT_ROOT_DIR 'bin/windeployqt.exe'
+          & $windeployqt --release --compiler-runtime --no-translations --dir $package `
+            (Join-Path $package 'laser-cam.exe')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item README.md, LICENSE $package
+          Compress-Archive -Path "$package/*" -DestinationPath 'laser-cam-windows.zip'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: laser-cam-windows
+          path: laser-cam-windows.zip
+          if-no-files-found: error

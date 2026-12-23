@@ -96,5 +96,5 @@ private slots:
     }
 };
 
-QTEST_MAIN(CoreTests)
+QTEST_GUILESS_MAIN(CoreTests)
 #include "core_tests.moc"
